@@ -63,9 +63,12 @@ std::wstring status(const Child& c) {
 bool waitStatus(const char* what, const Child& c, const std::wstring& want, DWORD ms = 5000) {
     ULONGLONG t0 = GetTickCount64();
     std::wstring s;
+    ULONGLONG worst = 0;   // maior tempo que a janela levou para responder
     do {
+        ULONGLONG a = GetTickCount64();
         s = status(c);
-        if (s == want) { std::printf("[ ok ] %s (%llu ms)\n", what, GetTickCount64() - t0); return true; }
+        if (GetTickCount64() - a > worst) worst = GetTickCount64() - a;
+        if (s == want) { std::printf("[ ok ] %s (%llu ms; janela parada por ate %llu ms)\n", what, GetTickCount64() - t0, worst); return true; }
         Sleep(10);
     } while (GetTickCount64() - t0 < ms);
     std::printf("[FALHA] %s: esperado \"%ls\", obtido \"%ls\"\n", what, want.c_str(), s.c_str());
@@ -212,6 +215,19 @@ void bigTest(int mb) {
     put(h, "novo\n");
     CloseHandle(h);
     waitStatus("arquivo grande cresce: indexa so o novo", c, at(total - page + 2, total + 1), 1500);
+    // Quanto custa a qualquer programa abrir e ler o arquivo logo depois de uma gravacao (antivirus, disco).
+    h = create(p, OPEN_EXISTING);
+    put(h, "outro\n");
+    CloseHandle(h);
+    ULONGLONG t1 = GetTickCount64();
+    h = CreateFileW(p.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+    ULONGLONG t2 = GetTickCount64();
+    char probe[4096];
+    DWORD got;
+    ReadFile(h, probe, sizeof probe, &got, nullptr);
+    CloseHandle(h);
+    std::printf("       abrir apos gravar: %llu ms; ler 4 KB: %llu ms\n", t2 - t1, GetTickCount64() - t2);
+    waitStatus("cresce de novo", c, at(total - page + 3, total + 2));
     PROCESS_MEMORY_COUNTERS m{ sizeof m };
     K32GetProcessMemoryInfo(c.pi.hProcess, &m, sizeof m);
     std::printf("       pico de memoria: %llu MB\n", static_cast<unsigned long long>(m.PeakWorkingSetSize >> 20));
