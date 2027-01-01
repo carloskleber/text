@@ -1,0 +1,81 @@
+#pragma code_page(65001)
+#include <windows.h>
+#include "resource.h"
+
+LANGUAGE LANG_PORTUGUESE, SUBLANG_PORTUGUESE_BRAZILIAN
+
+IDI_APP ICON "text.ico"
+1 24 "text.manifest"
+
+IDM_MAIN MENU
+BEGIN
+    POPUP "&Arquivo"
+    BEGIN
+        MENUITEM "&Abrir...\tCtrl+O",               ID_FILE_OPEN
+        MENUITEM "&Recarregar\tF5",                 ID_FILE_RELOAD
+        MENUITEM SEPARATOR
+        MENUITEM "Sai&r\tAlt+F4",                   ID_FILE_EXIT
+    END
+    POPUP "E&xibir"
+    BEGIN
+        MENUITEM "&Números de linha",               ID_VIEW_NUMBERS
+        MENUITEM SEPARATOR
+        MENUITEM "&Aumentar zoom\tCtrl++",          ID_VIEW_ZOOMIN
+        MENUITEM "&Diminuir zoom\tCtrl+-",          ID_VIEW_ZOOMOUT
+        MENUITEM "&Zoom normal\tCtrl+0",            ID_VIEW_ZOOM0
+        MENUITEM SEPARATOR
+        MENUITEM "&Início do arquivo\tCtrl+Home",   ID_VIEW_TOP
+        MENUITEM "&Fim do arquivo\tCtrl+End",       ID_VIEW_BOTTOM
+    END
+    POPUP "&Codificação"
+    BEGIN
+        MENUITEM "&Automática",                     ID_ENC_AUTO
+        MENUITEM SEPARATOR
+        MENUITEM "UTF-&8",                          ID_ENC_UTF8
+        MENUITEM "UTF-16 &LE",                      ID_ENC_UTF16LE
+        MENUITEM "UTF-16 &BE",                      ID_ENC_UTF16BE
+        MENUITEM "&Windows-1252",                   ID_ENC_CP1252
+    END
+    POPUP "Aj&uda"
+    BEGIN
+        MENUITEM "&Sobre o TextASAP...",            ID_HELP_ABOUT
+    END
+END
+
+IDA_MAIN ACCELERATORS
+BEGIN
+    "O",         ID_FILE_OPEN,    VIRTKEY, CONTROL
+    VK_F5,       ID_FILE_RELOAD,  VIRTKEY
+    VK_ADD,      ID_VIEW_ZOOMIN,  VIRTKEY, CONTROL
+    VK_OEM_PLUS, ID_VIEW_ZOOMIN,  VIRTKEY, CONTROL
+    VK_OEM_PLUS, ID_VIEW_ZOOMIN,  VIRTKEY, CONTROL, SHIFT
+    VK_SUBTRACT, ID_VIEW_ZOOMOUT, VIRTKEY, CONTROL
+    VK_OEM_MINUS,ID_VIEW_ZOOMOUT, VIRTKEY, CONTROL
+    "0",         ID_VIEW_ZOOM0,   VIRTKEY, CONTROL
+    VK_NUMPAD0,  ID_VIEW_ZOOM0,   VIRTKEY, CONTROL
+    VK_HOME,     ID_VIEW_TOP,     VIRTKEY, CONTROL
+    VK_END,      ID_VIEW_BOTTOM,  VIRTKEY, CONTROL
+END
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 0,1,0,0
+PRODUCTVERSION 0,1,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "041604B0"
+        BEGIN
+            VALUE "FileDescription", "TextASAP - leitor de arquivos de texto"
+            VALUE "FileVersion", "0.1.0"
+            VALUE "ProductName", "TextASAP"
+            VALUE "ProductVersion", "0.1.0"
+            VALUE "LegalCopyright", "Licença MIT"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0416, 1200
+    END
+END
