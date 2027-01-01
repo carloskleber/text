@@ -186,6 +186,8 @@ void bigTest(int mb) {
     for (char ch : block) perBlock += ch == '\n';
     HANDLE h = create(p, CREATE_ALWAYS);
     for (int i = 0; i < mb; ++i) put(h, block);
+    // Sem isto, o Windows ainda estaria gravando os GB em disco durante as medidas.
+    FlushFileBuffers(h);
     CloseHandle(h);
     uint64_t total = perBlock * static_cast<uint64_t>(mb);
     ULONGLONG t0 = GetTickCount64();
