@@ -497,7 +497,7 @@ void onResize() {
     RECT r, s;
     GetClientRect(g.wnd, &r);
     GetWindowRect(g.status, &s);
-    MoveWindow(g.pane, 0, 0, r.right, std::max<LONG>(0, r.bottom - (s.bottom - s.top)), FALSE);
+    MoveWindow(g.pane, 0, 0, r.right, std::max<LONG>(0, r.bottom - (s.bottom - s.top)), TRUE);
     auto px = [](int v) { return MulDiv(v, g.dpi, 96); };
     int parts[4] = { px(260), px(360), px(480), -1 };
     SendMessageW(g.status, SB_SETPARTS, 4, reinterpret_cast<LPARAM>(parts));

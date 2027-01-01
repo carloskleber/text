@@ -71,7 +71,7 @@ TEST_CASE("indice: qualquer linha de um arquivo maior") {
     Mem m(s);
     LineIndex ix = build(s, 4099);
     CHECK(ix.rows() == 20000);
-    for (uint64_t first : { 0, 1, 255, 256, 257, 9999, 19990 }) {
+    for (uint64_t first : { 0, 1, 1023, 1024, 1025, 9999, 19990 }) {
         auto r = ix.read(m, first, 50);
         CHECK(r.size() == std::min<uint64_t>(50, 20000 - first));
         for (size_t k = 0; k < r.size(); ++k) CHECK(r[k].bytes == want[first + k] && r[k].line == first + k);

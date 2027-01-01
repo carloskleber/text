@@ -1,4 +1,4 @@
-// Índice esparso de linhas: posição de uma a cada 256, para abrir arquivos de vários GB sem carregá-los.
+// Índice esparso de linhas: posição de uma a cada 1024, para abrir arquivos de vários GB sem carregá-los.
 //
 // "Linha" é a do arquivo (terminada em LF). "Trecho" (row) é a unidade de exibição e de rolagem:
 // quase sempre a linha inteira; linhas acima de 64 KB são divididas em vários trechos.
@@ -12,7 +12,7 @@
 namespace text {
 
 constexpr uint64_t kMaxRow = 64 * 1024;         // bytes por trecho (até 3 a mais, para não partir caractere)
-constexpr uint64_t kRowsPerMark = 256;
+constexpr uint64_t kRowsPerMark = 1024;
 constexpr uint64_t kBytesPerMark = 1024 * 1024;
 
 struct Row {
