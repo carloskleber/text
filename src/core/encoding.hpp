@@ -30,9 +30,17 @@ std::u16string decode(std::string_view s, Encoding enc, bool fallback);
 // Linha pronta para desenhar: tabulações viram espaços e controles viram "·".
 struct Layout {
     std::u16string text;
+    std::vector<uint32_t> src;   // posição, na linha original, de cada unidade de text; o último item é o tamanho dela
     std::vector<uint32_t> col;   // coluna de cada unidade de text; o último item é a largura total
     uint32_t width() const { return col.empty() ? 0 : col.back(); }
 };
 Layout layout(std::u16string_view s, uint32_t tab = 8);
+
+// Quebra de linha na tela: unidade em que começa cada linha visual de até cols colunas (a primeira é 0).
+// Prefere quebrar depois de um espaço.
+std::vector<uint32_t> wrap(const Layout& l, uint32_t cols);
+
+// Byte de um caractere em Windows-1252, ou -1 se não existe nela.
+int toCp1252(char16_t c);
 
 } // namespace text

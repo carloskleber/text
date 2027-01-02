@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(textasap VERSION 0.1.0 LANGUAGES CXX)
+project(textasap VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -25,8 +25,10 @@ endif()
 # ---------------------------------------------------------------- núcleo portátil
 add_library(text_core STATIC
   src/core/change.cpp
+  src/core/color.cpp
   src/core/encoding.cpp
   src/core/lineindex.cpp
+  src/core/search.cpp
 )
 target_include_directories(text_core PUBLIC src)
 target_compile_options(text_core PRIVATE ${TEXT_CXX_FLAGS})
@@ -34,7 +36,7 @@ target_compile_options(text_core PRIVATE ${TEXT_CXX_FLAGS})
 # ---------------------------------------------------------------- testes
 if(TEXT_TESTS)
   enable_testing()
-  add_executable(text_tests tests/test_main.cpp tests/test_core.cpp)
+  add_executable(text_tests tests/test_main.cpp tests/test_core.cpp tests/test_text.cpp)
   target_link_libraries(text_tests PRIVATE text_core)
   target_compile_options(text_tests PRIVATE ${TEXT_CXX_FLAGS})
   add_test(NAME nucleo COMMAND text_tests)
@@ -45,6 +47,9 @@ if(WIN32)
   add_executable(text WIN32
     src/win/main.cpp
     src/win/file.cpp
+    src/win/find.cpp
+    src/win/reload.cpp
+    src/win/view.cpp
     src/res/text.rc
   )
   target_link_libraries(text PRIVATE text_core user32 gdi32 comctl32 comdlg32 shell32)
@@ -71,6 +76,7 @@ if(WIN32)
     add_executable(text_gui_tests tests/test_gui.cpp)
     target_compile_options(text_gui_tests PRIVATE ${TEXT_CXX_FLAGS})
     target_compile_definitions(text_gui_tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+    target_include_directories(text_gui_tests PRIVATE src)
     target_link_libraries(text_gui_tests PRIVATE user32 gdi32)
     if(NOT MSVC)
       target_link_options(text_gui_tests PRIVATE -municode -static)

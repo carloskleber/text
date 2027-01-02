@@ -65,6 +65,46 @@ void LineIndex::feed(const char* p, size_t n) {
     });
 }
 
+// Parte da última marca em que before() vale e percorre os trechos até match(trecho, fim).
+template <class M, class F>
+bool LineIndex::locate(Source& src, M before, F match, RowPos& out) const {
+    auto it = std::partition_point(marks_.begin() + 1, marks_.end(), before) - 1;
+    State s{ it->off, it->off, it->row, it->lineCont >> 1, (it->lineCont & 1) != 0 };
+    std::string buf;
+    bool found = false;
+    while (!found && s.pos < at_.pos) {
+        buf.resize(static_cast<size_t>(std::min<uint64_t>(256 * 1024, at_.pos - s.pos)));
+        size_t got = src.read(s.pos, buf.data(), buf.size());
+        const uint64_t base = s.pos;
+        split(s, buf.data(), got, [&](const State& r, uint64_t end) {
+            found = match(r, end);
+            if (found) out = { r.row, r.start };
+            return !found;
+        });
+        if (s.pos == base) return false;
+    }
+    if (!found && s.pos > s.start && match(s, s.pos)) {   // última linha, sem quebra no fim
+        out = { s.row, s.start };
+        found = true;
+    }
+    return found;
+}
+
+bool LineIndex::rowAt(Source& src, uint64_t off, RowPos& out) const {
+    return locate(src, [=](const Mark& m) { return m.off <= off; },
+                  [=](const State& r, uint64_t end) { return off >= r.start && off < end; }, out);
+}
+
+bool LineIndex::rowPos(Source& src, uint64_t row, RowPos& out) const {
+    return locate(src, [=](const Mark& m) { return m.row <= row; },
+                  [=](const State& r, uint64_t) { return r.row == row; }, out);
+}
+
+bool LineIndex::lineStart(Source& src, uint64_t line, RowPos& out) const {
+    return locate(src, [=](const Mark& m) { return m.lineCont <= line << 1; },
+                  [=](const State& r, uint64_t) { return r.line == line && !r.cont; }, out);
+}
+
 std::vector<Row> LineIndex::read(Source& src, uint64_t first, size_t count) const {
     std::vector<Row> out;
     if (first >= rows() || !count) return out;

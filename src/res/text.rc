@@ -16,9 +16,20 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "Sai&r\tAlt+F4",                   ID_FILE_EXIT
     END
+    POPUP "&Editar"
+    BEGIN
+        MENUITEM "&Copiar\tCtrl+C",                 ID_EDIT_COPY
+        MENUITEM "&Selecionar tudo\tCtrl+A",        ID_EDIT_ALL
+        MENUITEM SEPARATOR
+        MENUITEM "&Localizar...\tCtrl+F",           ID_EDIT_FIND
+        MENUITEM "Localizar &próxima\tF3",          ID_EDIT_NEXT
+        MENUITEM "Localizar &anterior\tShift+F3",   ID_EDIT_PREV
+        MENUITEM "&Ir para linha...\tCtrl+G",       ID_EDIT_GOTO
+    END
     POPUP "E&xibir"
     BEGIN
         MENUITEM "&Números de linha",               ID_VIEW_NUMBERS
+        MENUITEM "&Quebra de linha\tAlt+Z",         ID_VIEW_WRAP
         MENUITEM SEPARATOR
         MENUITEM "&Aumentar zoom\tCtrl++",          ID_VIEW_ZOOMIN
         MENUITEM "&Diminuir zoom\tCtrl+-",          ID_VIEW_ZOOMOUT
@@ -26,6 +37,14 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "&Início do arquivo\tCtrl+Home",   ID_VIEW_TOP
         MENUITEM "&Fim do arquivo\tCtrl+End",       ID_VIEW_BOTTOM
+    END
+    POPUP "Co&res"
+    BEGIN
+        MENUITEM "&Automáticas",                    ID_MODE_AUTO
+        MENUITEM SEPARATOR
+        MENUITEM "&Nenhuma",                        ID_MODE_PLAIN
+        MENUITEM "&Log",                            ID_MODE_LOG
+        MENUITEM "&CSV, uma por coluna",            ID_MODE_CSV
     END
     POPUP "&Codificação"
     BEGIN
@@ -46,6 +65,15 @@ IDA_MAIN ACCELERATORS
 BEGIN
     "O",         ID_FILE_OPEN,    VIRTKEY, CONTROL
     VK_F5,       ID_FILE_RELOAD,  VIRTKEY
+    "C",         ID_EDIT_COPY,    VIRTKEY, CONTROL
+    VK_INSERT,   ID_EDIT_COPY,    VIRTKEY, CONTROL
+    "A",         ID_EDIT_ALL,     VIRTKEY, CONTROL
+    "F",         ID_EDIT_FIND,    VIRTKEY, CONTROL
+    "L",         ID_EDIT_FIND,    VIRTKEY, CONTROL
+    VK_F3,       ID_EDIT_NEXT,    VIRTKEY
+    VK_F3,       ID_EDIT_PREV,    VIRTKEY, SHIFT
+    "G",         ID_EDIT_GOTO,    VIRTKEY, CONTROL
+    "Z",         ID_VIEW_WRAP,    VIRTKEY, ALT
     VK_ADD,      ID_VIEW_ZOOMIN,  VIRTKEY, CONTROL
     VK_OEM_PLUS, ID_VIEW_ZOOMIN,  VIRTKEY, CONTROL
     VK_OEM_PLUS, ID_VIEW_ZOOMIN,  VIRTKEY, CONTROL, SHIFT
@@ -58,8 +86,8 @@ BEGIN
 END
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 0,1,0,0
-PRODUCTVERSION 0,1,0,0
+FILEVERSION 0,2,0,0
+PRODUCTVERSION 0,2,0,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -68,9 +96,9 @@ BEGIN
         BLOCK "041604B0"
         BEGIN
             VALUE "FileDescription", "TextASAP - leitor de arquivos de texto"
-            VALUE "FileVersion", "0.1.0"
+            VALUE "FileVersion", "0.2.0"
             VALUE "ProductName", "TextASAP"
-            VALUE "ProductVersion", "0.1.0"
+            VALUE "ProductVersion", "0.2.0"
             VALUE "LegalCopyright", "Licença MIT"
         END
     END

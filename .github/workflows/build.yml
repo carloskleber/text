@@ -40,22 +40,6 @@ jobs:
           if ($bad) { Write-Error "DLLs fora da lista permitida: $($bad -join ', ')"; exit 1 }
           $size = (Get-Item build\Release\text.exe).Length
           "text.exe: $size bytes ($([math]::Round($size/1024)) KB)" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
-      - name: Capturar a tela
-        shell: pwsh
-        run: |
-          1..5000 | ForEach-Object { "2027-01-01 12:00:00,{0:d3} [main] INFO solver: iteração $_`tresíduo = {1:e6}" -f ($_ % 1000), (1 / $_) } | Set-Content exemplo.log -Encoding utf8
-          $p = Start-Process build\Release\text.exe -ArgumentList exemplo.log -PassThru
-          Start-Sleep 3
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $r = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $b = [Drawing.Bitmap]::new($r.Width, $r.Height)
-          [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
-          $b.Save("$pwd\tela.png")
-          $p.Kill()
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tela
-          path: tela.png
       # O GitHub entrega o artefato como ZIP.
       - uses: actions/upload-artifact@v4
         with:
