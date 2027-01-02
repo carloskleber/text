@@ -87,8 +87,8 @@ HANDLE create(const std::wstring& p, DWORD disposition) {
 
 bool put(HANDLE h, const std::string& s) {
     DWORD n;
-    SetFilePointer(h, 0, nullptr, FILE_END);
-    return WriteFile(h, s.data(), static_cast<DWORD>(s.size()), &n, nullptr) && n == s.size();
+    // SetFilePointer sem a parte alta falha acima de 4 GB, e a gravacao iria para o comeco do arquivo.
+    return SetFilePointerEx(h, LARGE_INTEGER{}, nullptr, FILE_END) && WriteFile(h, s.data(), static_cast<DWORD>(s.size()), &n, nullptr) && n == s.size();
 }
 
 std::string lines(int from, int to) {
@@ -212,22 +212,13 @@ void bigTest(int mb) {
     SendMessageW(c.wnd, WM_COMMAND, 115, 0);
     waitStatus("fim do arquivo grande", c, at(total - page + 1, total));
     h = create(p, OPEN_EXISTING);
-    put(h, "novo\n");
+    check("acrescenta no arquivo grande", put(h, "novo\n"));
     CloseHandle(h);
     waitStatus("arquivo grande cresce: indexa so o novo", c, at(total - page + 2, total + 1), 1500);
-    // Quanto custa a qualquer programa abrir e ler o arquivo logo depois de uma gravacao (antivirus, disco).
     h = create(p, OPEN_EXISTING);
-    put(h, "outro\n");
+    check("acrescenta no arquivo grande", put(h, "outro\n"));
     CloseHandle(h);
-    ULONGLONG t1 = GetTickCount64();
-    h = CreateFileW(p.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
-    ULONGLONG t2 = GetTickCount64();
-    char probe[4096];
-    DWORD got;
-    ReadFile(h, probe, sizeof probe, &got, nullptr);
-    CloseHandle(h);
-    std::printf("       abrir apos gravar: %llu ms; ler 4 KB: %llu ms\n", t2 - t1, GetTickCount64() - t2);
-    waitStatus("cresce de novo", c, at(total - page + 3, total + 2));
+    waitStatus("cresce de novo", c, at(total - page + 3, total + 2), 1500);
     PROCESS_MEMORY_COUNTERS m{ sizeof m };
     K32GetProcessMemoryInfo(c.pi.hProcess, &m, sizeof m);
     std::printf("       pico de memoria: %llu MB\n", static_cast<unsigned long long>(m.PeakWorkingSetSize >> 20));
