@@ -126,8 +126,15 @@ Layout layout(std::u16string_view s, uint32_t tab) {
     l.text.reserve(s.size());
     l.col.reserve(s.size() + 1);
     uint32_t col = 0;
-    auto add = [&](char16_t c, uint32_t w) { l.text.push_back(c); l.col.push_back(col); col += w; };
-    for (size_t i = 0; i < s.size(); ++i) {
+    l.src.reserve(s.size() + 1);
+    size_t i = 0;
+    auto add = [&](char16_t c, uint32_t w) {
+        l.text.push_back(c);
+        l.src.push_back(static_cast<uint32_t>(i));
+        l.col.push_back(col);
+        col += w;
+    };
+    for (; i < s.size(); ++i) {
         char16_t c = s[i];
         if (c == u'\t') {
             do add(u' ', 1); while (col % tab);
@@ -141,7 +148,32 @@ Layout layout(std::u16string_view s, uint32_t tab) {
         }
     }
     l.col.push_back(col);
+    l.src.push_back(static_cast<uint32_t>(s.size()));
     return l;
+}
+
+std::vector<uint32_t> wrap(const Layout& l, uint32_t cols) {
+    std::vector<uint32_t> out{ 0 };
+    cols = cols < 2 ? 2 : cols;   // um caractere largo precisa caber
+    uint32_t n = static_cast<uint32_t>(l.text.size());
+    uint32_t start = 0, space = 0;   // space: unidade após o último espaço da linha visual
+    for (uint32_t i = 0; i < n; ++i) {
+        if (l.col[i + 1] - l.col[start] > cols) {
+            start = space > start ? space : i;
+            out.push_back(start);
+            i = start;
+            if (l.col[i + 1] - l.col[start] > cols) continue;
+        }
+        if (l.text[i] == u' ') space = i + 1;
+    }
+    return out;
+}
+
+int toCp1252(char16_t c) {
+    if (c < 0x80 || (c >= 0xA0 && c <= 0xFF)) return c;
+    for (int i = 0; i < 32; ++i)
+        if (k1252[i] == c) return 0x80 + i;
+    return -1;
 }
 
 } // namespace text

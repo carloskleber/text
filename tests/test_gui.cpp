@@ -1,5 +1,6 @@
 // Teste da janela: abre o text.exe, muda o arquivo de várias formas e confere a barra de status.
 // Uso: text_gui_tests <text.exe> [MB do arquivo grande]
+#include "res/resource.h"
 #include <windows.h>
 #include <psapi.h>
 #include <cstdint>
@@ -113,13 +114,13 @@ std::wstring at(uint64_t line, uint64_t total) { return L"Linha " + dots(line) +
 
 // Linhas visiveis: vai ao fim, le a primeira linha da tela e volta ao comeco.
 uint64_t rowsPerPage(const Child& c, uint64_t total) {
-    SendMessageW(c.wnd, WM_COMMAND, 115, 0);   // ID_VIEW_BOTTOM
+    SendMessageW(c.wnd, WM_COMMAND, ID_VIEW_BOTTOM, 0);
     uint64_t first = 0;
     for (wchar_t ch : status(c).substr(6)) {
         if (ch == L' ') break;
         if (ch != L'.') first = first * 10 + static_cast<uint64_t>(ch - L'0');
     }
-    SendMessageW(c.wnd, WM_COMMAND, 114, 0);   // ID_VIEW_TOP
+    SendMessageW(c.wnd, WM_COMMAND, ID_VIEW_TOP, 0);
     return total - first + 1;
 }
 
@@ -138,7 +139,7 @@ void reloadTests() {
     check("outro programa abre para gravar", h != INVALID_HANDLE_VALUE);
     put(h, lines(1001, 1100));
     waitStatus("cresce com o arquivo aberto por outro: mantem a posicao", c, at(page, 1100));
-    SendMessageW(c.wnd, WM_COMMAND, 115, 0);   // ID_VIEW_BOTTOM
+    SendMessageW(c.wnd, WM_COMMAND, ID_VIEW_BOTTOM, 0);
     waitStatus("vai ao fim", c, at(1100 - page + 1, 1100));
     bool wrote = true;
     for (int i = 1101; i <= 1130; ++i) { wrote = put(h, lines(i, i)) && wrote; Sleep(100); }
@@ -181,6 +182,104 @@ void reloadTests() {
     DeleteFileW(p.c_str());
 }
 
+void command(const Child& c, int id) { SendMessageW(c.wnd, WM_COMMAND, static_cast<WPARAM>(id), 0); }
+
+void setEdit(const Child& c, const wchar_t* text) {
+    SendMessageW(GetDlgItem(c.wnd, IDC_BAR_EDIT), WM_SETTEXT, 0, reinterpret_cast<LPARAM>(text));
+}
+
+std::wstring copied(const Child& c) {
+    command(c, ID_EDIT_COPY);
+    std::wstring s;
+    for (int i = 0; i < 50 && !OpenClipboard(nullptr); ++i) Sleep(20);
+    if (HANDLE h = GetClipboardData(CF_UNICODETEXT)) {
+        s = static_cast<const wchar_t*>(GlobalLock(h));
+        GlobalUnlock(h);
+    }
+    CloseClipboard();
+    return s;
+}
+
+// Copia o que esta selecionado, com nova tentativa enquanto a busca nao termina.
+void waitCopy(const char* what, const Child& c, const std::wstring& want, DWORD ms = 5000) {
+    ULONGLONG t0 = GetTickCount64();
+    std::wstring s;
+    do {
+        s = copied(c);
+        if (s == want) { std::printf("[ ok ] %s (%llu ms)\n", what, GetTickCount64() - t0); return; }
+        Sleep(50);
+    } while (GetTickCount64() - t0 < ms);
+    std::printf("[FALHA] %s: %zu unidades, esperadas %zu: \"%ls\"\n", what, s.size(), want.size(), s.substr(0, 80).c_str());
+    ++failures;
+}
+
+void editTests() {
+    std::wstring p = dir + L"busca.log";
+    std::string text = lines(1, 3000);
+    text += "ponto A\tcom tabula\xC3\xA7\xC3\xA3o\r\n" + lines(3002, 6000);
+    writeAll(p, text);
+    Child c = start(p);
+    if (!waitStatus("abre para busca", c, at(1, 6000))) { stop(c); return; }
+    uint64_t page = rowsPerPage(c, 6000);
+
+    command(c, ID_EDIT_GOTO);
+    setEdit(c, L"3.001");
+    command(c, IDC_BAR_GO);
+    waitStatus("vai para a linha", c, at(3001 - page / 3, 6000));
+    waitCopy("seleciona a linha", c, L"ponto A\tcom tabula\u00E7\u00E3o");
+
+    command(c, ID_VIEW_TOP);
+    command(c, ID_EDIT_FIND);
+    setEdit(c, L"TABULA\u00C7\u00C3O");
+    command(c, ID_EDIT_NEXT);
+    // A barra aberta tira linhas da tela.
+    waitCopy("busca sem diferenciar maiusculas", c, L"tabula\u00E7\u00E3o");
+    setEdit(c, L"registro 5999 ");
+    command(c, ID_EDIT_NEXT);
+    waitCopy("busca para frente", c, L"registro 5999 ");
+    setEdit(c, L"registro 12 ");
+    command(c, ID_EDIT_NEXT);
+    waitCopy("busca continua do comeco", c, L"registro 12 ");
+    setEdit(c, L"registro 5998 ");
+    command(c, ID_EDIT_PREV);
+    waitCopy("busca para tras continua do fim", c, L"registro 5998 ");
+    setEdit(c, L"nao existe");
+    command(c, ID_EDIT_NEXT);
+    Sleep(200);
+    check("sem resultado: mantem a selecao", copied(c) == L"registro 5998 ");
+
+    command(c, ID_EDIT_ALL);
+    std::wstring all;
+    all.resize(static_cast<size_t>(MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0)));
+    MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), all.data(), static_cast<int>(all.size()));
+    waitCopy("seleciona e copia tudo", c, all.substr(0, all.size() - 2));
+
+    HANDLE h = create(p, OPEN_EXISTING);
+    put(h, lines(6001, 6001));
+    CloseHandle(h);
+    Sleep(1000);
+    check("cresceu: mantem a selecao", copied(c).size() == all.size() - 2);
+    stop(c);
+
+    // Linhas bem mais largas que a janela, com quebra ligada.
+    std::string wide;
+    for (int i = 1; i <= 200; ++i) wide += std::to_string(i) + std::string(2000, 'w') + "\n";
+    writeAll(p, wide);
+    c = start(p);
+    waitStatus("abre linhas largas", c, at(1, 200));
+    command(c, ID_VIEW_WRAP);
+    command(c, ID_VIEW_BOTTOM);
+    std::wstring end = status(c);
+    SendMessageW(FindWindowExW(c.wnd, nullptr, L"TextASAPView", nullptr), WM_VSCROLL, SB_LINEDOWN, 0);
+    check("quebra de linha: o fim e mesmo o fim", status(c) == end && end != at(1, 200));
+    uint64_t steps = 0;
+    while (status(c) != at(1, 200) && ++steps < 2000) SendMessageW(FindWindowExW(c.wnd, nullptr, L"TextASAPView", nullptr), WM_VSCROLL, SB_PAGEUP, 0);
+    check("quebra de linha: volta ao comeco pagina por pagina", steps > 50 && steps < 2000);
+    command(c, ID_VIEW_WRAP);
+    stop(c);
+    DeleteFileW(p.c_str());
+}
+
 void bigTest(int mb) {
     std::wstring p = dir + L"grande.log";
     std::string block;
@@ -209,7 +308,7 @@ void bigTest(int mb) {
     std::printf("       indice completo: %llu ms; maior espera da janela: %llu ms\n", GetTickCount64() - t0, worst);
     if (!waitStatus("conta todas as linhas", c, at(1, total))) { stop(c); return; }
     uint64_t page = rowsPerPage(c, total);
-    SendMessageW(c.wnd, WM_COMMAND, 115, 0);
+    SendMessageW(c.wnd, WM_COMMAND, ID_VIEW_BOTTOM, 0);
     waitStatus("fim do arquivo grande", c, at(total - page + 1, total));
     h = create(p, OPEN_EXISTING);
     check("acrescenta no arquivo grande", put(h, "novo\n"));
@@ -219,6 +318,11 @@ void bigTest(int mb) {
     check("acrescenta no arquivo grande", put(h, "outro\n"));
     CloseHandle(h);
     waitStatus("cresce de novo", c, at(total - page + 3, total + 2), 1500);
+    command(c, ID_VIEW_TOP);
+    command(c, ID_EDIT_FIND);
+    setEdit(c, L"OUTRO");   // so existe na ultima linha
+    command(c, ID_EDIT_NEXT);
+    waitCopy("busca no arquivo grande inteiro", c, L"outro", 60000);
     PROCESS_MEMORY_COUNTERS m{ sizeof m };
     K32GetProcessMemoryInfo(c.pi.hProcess, &m, sizeof m);
     std::printf("       pico de memoria: %llu MB\n", static_cast<unsigned long long>(m.PeakWorkingSetSize >> 20));
@@ -238,6 +342,7 @@ int wmain(int argc, wchar_t** argv) {
     dir = std::wstring(tmp) + L"textasap-teste-" + std::to_wstring(GetCurrentProcessId()) + L"\\";
     CreateDirectoryW(dir.c_str(), nullptr);
     reloadTests();
+    editTests();
     bigTest(argc > 2 ? _wtoi(argv[2]) : 300);
     RemoveDirectoryW(dir.c_str());
     std::printf("\n%d falha(s)\n", failures);
